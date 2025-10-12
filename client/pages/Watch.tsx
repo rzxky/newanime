@@ -92,6 +92,13 @@ export default function Watch() {
     enabled: !!gogoFirst?.id && !streamInfo?.episodes?.length,
   });
 
+  // Jikan fallback list (for display only)
+  const { data: jikanEps } = useQuery({
+    queryKey: ["jikan-episodes", id],
+    queryFn: () => fetchEpisodes(id!),
+    enabled: !!id,
+  });
+
   const [filter, setFilter] = useState<"sub" | "dub">("sub");
   const episodes: StreamEpisode[] = useMemo(() => {
     const prefer = streamInfo?.episodes?.length
