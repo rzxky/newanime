@@ -84,13 +84,73 @@ async function consumetWatch(epId: string, server = "gogocdn") {
 }
 
 export const apiStream: RequestHandler = async (req, res) => {
-  const id = String(req.query.id || "");
-  const ep = String(req.query.ep || req.query.episode || "");
+  const rawId = String(req.query.id || "");
+  let ep = String(req.query.ep || req.query.episode || "");
   const server = String(req.query.server || "gogocdn");
   if (!ep) return res.json({ success: true, results: { streamingLink: [], servers: [] } });
-  const j = await consumetWatch(ep, server);
-  const sources = j?.sources || j?.results || [];
-  const streamingLink = (sources || []).map((s: any, idx: number) => ({ id: idx, type: s.type || (String(s.url || s.file || "").includes("m3u8") ? "sub" : "sub"), link: { file: s.url || s.file || s.src || "", type: "" }, tracks: (s?.subtitles || s?.tracks || []).map((t: any) => ({ file: t.file || t.url, label: t.label, kind: t.kind || "subtitles", default: !!t.default })), server }));
+
+  // Support ep in formats: "malId:episode" or episode number with id param
+  let malId: number | null = null;
+  if (rawId && /^\d+$/.test(rawId)) malId = Number(rawId);
+  if (/^\d+:\d+$/.test(ep)) {
+    const [m, e] = ep.split(":");
+    malId = Number(m);
+    ep = e;
+  }
+
+  // Try direct Consumet watch if ep looks like a consumet episode id
+  let j = await consumetWatch(ep, server);
+  let sources = j?.sources || j?.results || [];
+
+  // If no sources and we have a malId + numeric ep number, attempt resolution via search
+  if ((!sources || !sources.length) && malId && /^\d+$/.test(ep)) {
+    try {
+      // Fetch anime title from Jikan
+      const info = await safeGet(`${JIKAN}/anime/${malId}/full`);
+      const title = info?.title || info?.title_english || info?.title_japanese;
+      if (title) {
+        // Search Consumet meta by title
+        const searchRes = await safeGet(`${CONSUMET_META}/${encodeURIComponent(title)}`);
+        const candidate = (searchRes && searchRes[0]) || null;
+        const anilistId = candidate?.id || candidate?.anilistId || candidate?.animeId || null;
+        if (anilistId) {
+          // get stream info by anilist id
+          const infoRes = await safeGet(`${CONSUMET_META}/info/${anilistId}?provider=gogoanime`);
+          const episodes = infoRes?.episodes || infoRes?.results || [];
+          const epObj = episodes.find((x: any) => Number(x.number) === Number(ep) || String(x.episodeId) === String(ep) || String(x.id) === String(ep));
+          const episodeId = epObj?.id || epObj?.episodeId || epObj?.id;
+          if (episodeId) {
+            const watchRes = await consumetWatch(episodeId, server);
+            sources = watchRes?.sources || watchRes?.results || [];
+          }
+        }
+      }
+    } catch (e) {
+      // ignore and continue to fallback
+    }
+  }
+
+  // Map sources to streamingLink shape
+  const streamingLink = (sources || []).map((s: any, idx: number) => ({
+    id: idx,
+    type: s.type || (String(s.url || s.file || "").includes("m3u8") ? "sub" : "sub"),
+    link: { file: s.url || s.file || s.src || "", type: "" },
+    tracks: (s?.subtitles || s?.tracks || []).map((t: any) => ({ file: t.file || t.url, label: t.label, kind: t.kind || "subtitles", default: !!t.default })),
+    server,
+  }));
+
+  // If still empty, try gogo direct fallback
+  if (!streamingLink.length) {
+    try {
+      const fallback = await safeGet(`${CONSUMET_GOGO}/watch?episodeId=${encodeURIComponent(ep)}&server=${encodeURIComponent(server)}`);
+      const sources2 = fallback?.sources || [];
+      const link2 = (sources2 || []).map((s: any, idx: number) => ({ id: idx, type: s.type || "sub", link: { file: s.url || s.file || "", type: "" }, tracks: s?.subtitles || [], server }));
+      return res.json({ success: true, results: { streamingLink: link2, servers: [] } });
+    } catch (e) {
+      return res.json({ success: true, results: { streamingLink: [], servers: [] } });
+    }
+  }
+
   res.json({ success: true, results: { streamingLink, servers: [] } });
 };
 
