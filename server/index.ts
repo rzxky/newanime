@@ -57,9 +57,13 @@ export function createServer() {
 
   // Register Zenime-style API endpoints (search/episodes/stream)
   app.get("/api/search", zenimeSearch);
+  app.get("/api/search/suggest", zenimeSuggest);
   app.get("/api/episodes/:id", zenimeEpisodes);
   app.get("/api/servers", zenimeServers);
+  app.get("/api/servers/:id", zenimeServersById);
+  app.get("/api/filter", zenimeFilter);
   app.get("/api/stream", zenimeStream);
+  app.get("/api/stream/fallback", zenimeStreamFallback);
 
   // Streaming proxy (Consumet Anilist)
   app.get("/api/stream/search", streamSearch);
