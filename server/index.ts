@@ -23,9 +23,13 @@ import {
 } from "./routes/stream";
 import {
   zenimeSearch,
+  zenimeSuggest,
   zenimeEpisodes,
+  zenimeFilter,
   zenimeServers,
+  zenimeServersById,
   zenimeStream,
+  zenimeStreamFallback,
 } from "./routes/zenime";
 
 export function createServer() {
