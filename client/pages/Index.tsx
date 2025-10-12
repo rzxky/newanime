@@ -184,9 +184,9 @@ function Hero({ trending }: { trending: any[] }) {
         <div className="relative">
           <Carousel opts={{ align: "start" }}>
             <CarouselContent>
-              {trending.slice(0, 10).map((a) => (
+              {trending.slice(0, 10).map((a, i) => (
                 <CarouselItem
-                  key={a.mal_id}
+                  key={String(a?.mal_id ?? a?.id ?? a?.data_id ?? i)}
                   className={cn(
                     "basis-3/4 sm:basis-1/2 md:basis-1/3 lg:basis-1/4",
                   )}
