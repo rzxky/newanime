@@ -3,14 +3,13 @@ import { RequestHandler } from "express";
 const BASE = "https://api.consumet.org/meta/anilist";
 const GOGO = "https://api.consumet.org/anime/gogoanime";
 
+import { fetchWithCache } from "../lib/apiCache";
+
 async function proxyJson(url: string, res: any) {
   try {
-    const r = await fetch(url, { headers: { "User-Agent": "coanime" } });
-    const j = await r.json();
-    res.json(j);
+    const j = await fetchWithCache(url, { ttl: 1000 * 60 * 5, headers: { "User-Agent": "coanime" } });
+    res.json(j ?? { results: [] });
   } catch (e) {
-    // upstream may be flaky or blocked; return an empty successful payload
-    // this lets frontend gracefully fallback to Jikan or show "No episodes"
     res.json({ results: [] });
   }
 }
