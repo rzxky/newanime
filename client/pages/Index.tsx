@@ -88,7 +88,12 @@ export default function Index() {
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {items?.length ? (
-          items.map((a) => <AnimeCard key={a.mal_id} anime={a} />)
+          items.map((a, i) => (
+            <AnimeCard
+              key={String(a?.mal_id ?? a?.id ?? a?.data_id ?? i)}
+              anime={a}
+            />
+          ))
         ) : (
           <p className="col-span-full text-sm text-muted-foreground">
             {emptyText ?? "No items"}
