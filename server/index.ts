@@ -56,13 +56,6 @@ export function createServer() {
   app.get("/api/anime/type", byType);
 
   // Register Zenime-style API endpoints (search/episodes/stream)
-  import {
-    zenimeSearch,
-    zenimeEpisodes,
-    zenimeServers,
-    zenimeStream,
-  } from "./routes/zenime";
-
   app.get("/api/search", zenimeSearch);
   app.get("/api/episodes/:id", zenimeEpisodes);
   app.get("/api/servers", zenimeServers);
