@@ -1,6 +1,8 @@
 import { RequestHandler } from "express";
 
 const JIKAN_API = "https://api.jikan.moe/v4";
+const CONSUMET_META = "https://api.consumet.org/meta/anilist";
+const CONSUMET_GOGO = "https://api.consumet.org/anime/gogoanime";
 
 async function safeFetch(url: string) {
   try {
