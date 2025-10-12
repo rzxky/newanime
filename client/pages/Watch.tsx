@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   fetchInfo,
@@ -92,16 +92,43 @@ export default function Watch() {
     enabled: !!gogoFirst?.id && !streamInfo?.episodes?.length,
   });
 
+  // Jikan fallback list (for display only)
+  const { data: jikanEps } = useQuery({
+    queryKey: ["jikan-episodes", id],
+    queryFn: () => fetchEpisodes(id!),
+    enabled: !!id,
+  });
+
   const [filter, setFilter] = useState<"sub" | "dub">("sub");
   const episodes: StreamEpisode[] = useMemo(() => {
-    const base =
-      (streamInfo?.episodes?.length
-        ? streamInfo?.episodes
-        : gogoInfo?.episodes) || [];
-    return base.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
-  }, [streamInfo?.episodes, gogoInfo?.episodes, filter]);
+    const prefer = streamInfo?.episodes?.length
+      ? streamInfo?.episodes
+      : gogoInfo?.episodes?.length
+        ? gogoInfo?.episodes
+        : undefined;
+
+    if (prefer && prefer.length) {
+      return prefer.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
+    }
+
+    // Fallback to Jikan episodes (client/pages uses fetchEpisodes -> jikanEps.data)
+    const jikan = (jikanEps?.data || []) as any[];
+    if (jikan.length) {
+      const mapped: StreamEpisode[] = jikan.map((e: any, idx: number) => ({
+        id: String(e.mal_id || e.episode || idx + 1),
+        number: e.episode || idx + 1,
+        title: e.title || e.jname || `Episode ${e.mal_id || idx + 1}`,
+        isDub: false,
+        url: undefined,
+      }));
+      return mapped.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
+    }
+
+    return [];
+  }, [streamInfo?.episodes, gogoInfo?.episodes, jikanEps?.data, filter]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [searchParams, setSearchParams] = useSearchParams();
   const currentEpisode = episodes[currentIndex];
 
   const [server, setServer] = useState<ServerOption>("gogocdn");
@@ -119,16 +146,21 @@ export default function Watch() {
     enabled: !!currentEpisode?.id,
   });
 
-  // Jikan fallback list (for display only)
-  const { data: jikanEps } = useQuery({
-    queryKey: ["jikan-episodes", id],
-    queryFn: () => fetchEpisodes(id!),
-    enabled: !!id,
-  });
-
   useEffect(() => {
     setCurrentIndex(0);
   }, [filter, streamInfo?.id]);
+
+  // sync ep query param with current episode
+  useEffect(() => {
+    const epParam = Number(searchParams.get("ep"));
+    if (Number.isFinite(epParam) && epParam > 0 && episodes?.length) {
+      const idx = episodes.findIndex(
+        (e) => Number(e.number) === Number(epParam),
+      );
+      if (idx >= 0) setCurrentIndex(idx);
+    }
+    // if ep param present but episodes empty, keep as-is (fallback)
+  }, [searchParams, episodes]);
 
   if (!data)
     return (
@@ -164,6 +196,8 @@ export default function Watch() {
           <div className="w-full md:w-2/3">
             <VideoPlayer
               src={source}
+              sources={watch?.sources}
+              subtitles={watch?.subtitles}
               onNext={nextEp}
               onPrev={prevEp}
               title={title}
@@ -274,32 +308,44 @@ export default function Watch() {
         {episodes?.length ? (
           <div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-              {episodes.map((e, idx) => (
-                <button
-                  key={e.id}
-                  onClick={() => setCurrentIndex(idx)}
-                  className={`rounded-md border p-2 text-xs hover:bg-accent ${idx === currentIndex ? "bg-accent/40 border-accent" : ""}`}
-                >
-                  <div className="font-semibold">Ep {e.number}</div>
-                  <div className="mt-1 line-clamp-2 text-muted-foreground">
-                    {e.title || "Episode"}
-                  </div>
-                </button>
-              ))}
+              {episodes.map((e, idx) => {
+                const epNum = e.number;
+                return (
+                  <button
+                    key={e.id}
+                    onClick={(ev) => {
+                      ev.preventDefault();
+                      setCurrentIndex(idx);
+                      setSearchParams({ ep: String(epNum) }, { replace: true });
+                    }}
+                    className={`rounded-md border p-2 text-xs hover:bg-accent ${idx === currentIndex ? "bg-accent/40 border-accent" : ""}`}
+                  >
+                    <div className="font-semibold">Ep {e.number}</div>
+                    <div className="mt-1 line-clamp-2 text-muted-foreground">
+                      {e.title || "Episode"}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         ) : jikanEps?.data?.length ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {jikanEps.data.map((e: any) => (
-              <div
+            {jikanEps.data.map((e: any, idx: number) => (
+              <button
                 key={e.mal_id}
-                className="cursor-not-allowed rounded-md border p-2 text-xs opacity-70"
+                onClick={(ev) => {
+                  ev.preventDefault();
+                  // set ep param to the mal_id so it's deep-linkable — streaming may be unavailable
+                  setSearchParams({ ep: String(e.mal_id) }, { replace: true });
+                }}
+                className="rounded-md border p-2 text-xs"
               >
                 <div className="font-semibold">Ep {e.mal_id}</div>
                 <div className="mt-1 line-clamp-2 text-muted-foreground">
                   {e.title || "Episode"}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         ) : (

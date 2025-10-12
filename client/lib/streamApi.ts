@@ -20,18 +20,27 @@ export type StreamInfo = {
 };
 
 async function safeJson(url: string) {
-  try {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`${r.status}`);
-    return await r.json();
-  } catch {
-    return null;
+  const maxAttempts = 2;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`${r.status}`);
+      return await r.json();
+    } catch (err) {
+      // retry on transient failures
+      if (attempt === maxAttempts - 1) break;
+      await new Promise((res) => setTimeout(res, 300 * (attempt + 1)));
+    }
   }
+  // return an empty object to avoid throwing in callers
+  return {};
 }
 
 export async function streamSearch(q: string): Promise<StreamSearchResult[]> {
-  const j = await safeJson(`/api/stream/search?q=${encodeURIComponent(q)}`);
-  const results = j?.results || j?.data || [];
+  const j = (await safeJson(
+    `/api/stream/search?q=${encodeURIComponent(q)}`,
+  )) as any;
+  const results = (j && (j.results || j.data)) || [];
   return results as StreamSearchResult[];
 }
 
