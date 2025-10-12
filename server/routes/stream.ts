@@ -9,7 +9,9 @@ async function proxyJson(url: string, res: any) {
     const j = await r.json();
     res.json(j);
   } catch (e) {
-    res.status(500).json({ error: "Upstream error" });
+    // upstream may be flaky or blocked; return an empty successful payload
+    // this lets frontend gracefully fallback to Jikan or show "No episodes"
+    res.json({ results: [] });
   }
 }
 
