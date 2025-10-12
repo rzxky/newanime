@@ -21,6 +21,12 @@ import {
   gogoInfo,
   gogoWatch,
 } from "./routes/stream";
+import {
+  zenimeSearch,
+  zenimeEpisodes,
+  zenimeServers,
+  zenimeStream,
+} from "./routes/zenime";
 
 export function createServer() {
   const app = express();
