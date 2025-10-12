@@ -94,12 +94,31 @@ export default function Watch() {
 
   const [filter, setFilter] = useState<"sub" | "dub">("sub");
   const episodes: StreamEpisode[] = useMemo(() => {
-    const base =
-      (streamInfo?.episodes?.length
-        ? streamInfo?.episodes
-        : gogoInfo?.episodes) || [];
-    return base.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
-  }, [streamInfo?.episodes, gogoInfo?.episodes, filter]);
+    const prefer = streamInfo?.episodes?.length
+      ? streamInfo?.episodes
+      : gogoInfo?.episodes?.length
+      ? gogoInfo?.episodes
+      : undefined;
+
+    if (prefer && prefer.length) {
+      return prefer.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
+    }
+
+    // Fallback to Jikan episodes (client/pages uses fetchEpisodes -> jikanEps.data)
+    const jikan = (jikanEps?.data || []) as any[];
+    if (jikan.length) {
+      const mapped: StreamEpisode[] = jikan.map((e: any, idx: number) => ({
+        id: String(e.mal_id || e.episode || idx + 1),
+        number: e.episode || idx + 1,
+        title: e.title || e.jname || `Episode ${e.mal_id || idx + 1}`,
+        isDub: false,
+        url: undefined,
+      }));
+      return mapped.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
+    }
+
+    return [];
+  }, [streamInfo?.episodes, gogoInfo?.episodes, jikanEps?.data, filter]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
