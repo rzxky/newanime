@@ -175,6 +175,8 @@ export default function Watch() {
           <div className="w-full md:w-2/3">
             <VideoPlayer
               src={source}
+              sources={watch?.sources}
+              subtitles={watch?.subtitles}
               onNext={nextEp}
               onPrev={prevEp}
               title={title}
