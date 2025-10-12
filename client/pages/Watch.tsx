@@ -104,8 +104,8 @@ export default function Watch() {
     const prefer = streamInfo?.episodes?.length
       ? streamInfo?.episodes
       : gogoInfo?.episodes?.length
-      ? gogoInfo?.episodes
-      : undefined;
+        ? gogoInfo?.episodes
+        : undefined;
 
     if (prefer && prefer.length) {
       return prefer.filter((e) => (filter === "dub" ? e.isDub : !e.isDub));
@@ -154,7 +154,9 @@ export default function Watch() {
   useEffect(() => {
     const epParam = Number(searchParams.get("ep"));
     if (Number.isFinite(epParam) && epParam > 0 && episodes?.length) {
-      const idx = episodes.findIndex((e) => Number(e.number) === Number(epParam));
+      const idx = episodes.findIndex(
+        (e) => Number(e.number) === Number(epParam),
+      );
       if (idx >= 0) setCurrentIndex(idx);
     }
     // if ep param present but episodes empty, keep as-is (fallback)

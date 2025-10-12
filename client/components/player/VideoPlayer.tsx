@@ -88,13 +88,23 @@ export function VideoPlayer({
 
   const seek = (sec: number) => {
     const v = videoRef.current;
-    if (v) v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + sec));
+    if (v)
+      v.currentTime = Math.max(
+        0,
+        Math.min(v.duration || 0, v.currentTime + sec),
+      );
   };
 
   return (
     <div className="w-full">
       <div className="aspect-video w-full overflow-hidden rounded-lg border bg-black">
-        <video ref={videoRef} className="h-full w-full" controls playsInline title={title} />
+        <video
+          ref={videoRef}
+          className="h-full w-full"
+          controls
+          playsInline
+          title={title}
+        />
       </div>
       <div className="mt-2 flex items-center gap-2">
         <Button variant="outline" size="sm" onClick={() => seek(-10)}>

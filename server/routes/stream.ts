@@ -7,7 +7,10 @@ import { fetchWithCache } from "../lib/apiCache";
 
 async function proxyJson(url: string, res: any) {
   try {
-    const j = await fetchWithCache(url, { ttl: 1000 * 60 * 5, headers: { "User-Agent": "coanime" } });
+    const j = await fetchWithCache(url, {
+      ttl: 1000 * 60 * 5,
+      headers: { "User-Agent": "coanime" },
+    });
     res.json(j ?? { results: [] });
   } catch (e) {
     res.json({ results: [] });

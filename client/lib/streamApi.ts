@@ -37,7 +37,9 @@ async function safeJson(url: string) {
 }
 
 export async function streamSearch(q: string): Promise<StreamSearchResult[]> {
-  const j = await safeJson(`/api/stream/search?q=${encodeURIComponent(q)}`) as any;
+  const j = (await safeJson(
+    `/api/stream/search?q=${encodeURIComponent(q)}`,
+  )) as any;
   const results = (j && (j.results || j.data)) || [];
   return results as StreamSearchResult[];
 }
