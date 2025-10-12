@@ -31,6 +31,7 @@ import {
   zenimeStream,
   zenimeStreamFallback,
 } from "./routes/zenime";
+import * as animeApi from "./routes/animeApi";
 
 export function createServer() {
   const app = express();
