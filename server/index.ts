@@ -61,30 +61,17 @@ export function createServer() {
   app.get("/api/anime/type", byType);
 
   // Register Zenime-style API endpoints (search/episodes/stream)
-  // anime-api (itzzzme) compatible endpoints
-  import {
-    apiSearch,
-    apiSuggest,
-    apiFilter,
-    apiEpisodes,
-    apiServers,
-    apiServersById,
-    apiStream,
-    apiStreamFallback,
-    apiSchedule,
-    apiQtip,
-  } from "./routes/animeApi";
-
-  app.get("/api/search", apiSearch);
-  app.get("/api/search/suggest", apiSuggest);
-  app.get("/api/filter", apiFilter);
-  app.get("/api/episodes/:id", apiEpisodes);
-  app.get("/api/servers", apiServers);
-  app.get("/api/servers/:id", apiServersById);
-  app.get("/api/stream", apiStream);
-  app.get("/api/stream/fallback", apiStreamFallback);
-  app.get("/api/schedule", apiSchedule);
-  app.get("/api/qtip", apiQtip);
+  // anime-api (itzzzme) compatible endpoints (implemented in server/routes/animeApi.ts)
+  app.get("/api/search", animeApi.apiSearch);
+  app.get("/api/search/suggest", animeApi.apiSuggest);
+  app.get("/api/filter", animeApi.apiFilter);
+  app.get("/api/episodes/:id", animeApi.apiEpisodes);
+  app.get("/api/servers", animeApi.apiServers);
+  app.get("/api/servers/:id", animeApi.apiServersById);
+  app.get("/api/stream", animeApi.apiStream);
+  app.get("/api/stream/fallback", animeApi.apiStreamFallback);
+  app.get("/api/schedule", animeApi.apiSchedule);
+  app.get("/api/qtip", animeApi.apiQtip);
 
   // Streaming proxy (Consumet Anilist)
   app.get("/api/stream/search", streamSearch);
