@@ -1,6 +1,7 @@
 import { RequestHandler } from "express";
 
 const JIKAN_API = "https://api.jikan.moe/v4";
+import { fetchWithCache } from "../lib/apiCache";
 
 export const trending: RequestHandler = async (_req, res) => {
   try {
