@@ -4,14 +4,11 @@ const JIKAN_API = "https://api.jikan.moe/v4";
 const CONSUMET_META = "https://api.consumet.org/meta/anilist";
 const CONSUMET_GOGO = "https://api.consumet.org/anime/gogoanime";
 
+import { fetchWithCache } from "../lib/apiCache";
+
 async function safeFetch(url: string) {
-  try {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(String(r.status));
-    return await r.json();
-  } catch (e) {
-    return null;
-  }
+  const j = await fetchWithCache(url, { ttl: 1000 * 60 * 5, headers: { "User-Agent": "coanime" } });
+  return j;
 }
 
 export const zenimeSearch: RequestHandler = async (req, res) => {
